@@ -1,0 +1,112 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#121212"><link rel="manifest" href="manifest.json"><title>Chennai Property Hub</title><style>*{box-sizing:border-box}body{margin:0;background:#111;color:#eee;font:16px system-ui}header,main,footer{max-width:1100px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}b,h1,h2,strong{color:#e4c17b}button,a.btn{background:#e4c17b;color:#171717;border:0;border-radius:8px;padding:12px 18px;font-weight:700;cursor:pointer;text-decoration:none}nav{display:flex;gap:8px;flex-wrap:wrap}nav button{background:#242424;color:#e4c17b}section{margin:24px 0}.hero{padding:48px 24px;background:linear-gradient(120deg,#29251d,#171717);border:1px solid #54452b;border-radius:18px}h1{font-size:clamp(32px,6vw,58px);margin:8px 0}p{line-height:1.6;color:#bbb}.filters,.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}input,select,textarea{width:100%;background:#222;color:#fff;border:1px solid #555;border-radius:8px;padding:13px;font:inherit}article{background:#1d1d1d;border:1px solid #39352b;border-radius:14px;padding:18px}article .visual{height:110px;background:linear-gradient(140deg,#42351f,#252525);display:grid;place-items:center;font-size:44px;border-radius:8px}article button{margin:5px 5px 0 0}label{display:block;margin:12px 0 5px}form{max-width:650px}small{color:#aaa}footer{border-top:1px solid #444}a{color:#e4c17b}[hidden]{display:none!important}</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body><header><b>◈ CHENNAI PROPERTY HUB</b><nav><button onclick="show('browse')">Explore</button><button onclick="show('post')">Post property</button><button onclick="show('saved')">Saved</button><button id="loginBtn" onclick="openAuth('login')">Login</button>
+<button id="registerBtn" onclick="openAuth('register')">Register</button>
+<button id="logoutBtn" onclick="logout()" hidden>Logout</button></nav></header><main><div class="hero"><small>CHENNAI • REAL ESTATE MARKETPLACE</small><h1>Find your next address.</h1><p>Buy, sell or rent across Chennai. Connect with our agency to arrange your next property visit.</p><button onclick="show('post')">List your property</button></div><section id="browse"><h2>Explore properties</h2><p id="status">Loading approved property listings…</p><div class="filters"><input id="q" placeholder="Search any Chennai locality"><select id="mode"><option value="">Buy or rent</option><option>Buy</option><option>Rent</option></select><select id="type"><option value="">All property types</option><option>Apartment</option><option>House</option><option>Plot</option><option>Commercial</option></select><input id="budget" type="number" min="0" placeholder="Maximum budget (₹)"></div><div class="grid" id="results" style="margin-top:16px"></div></section><section id="saved" hidden><h2>Saved properties</h2><div class="grid" id="favorites"></div></section><section id="post" hidden><h2>Submit your property</h2><p>Send your details privately to our agency via WhatsApp. Your listing will not be published automatically.</p><form id="seller"><label>Your name</label><input name="name" required><label>Phone number</label><input name="phone" type="tel" required><label>Locality</label><input name="locality" required><label>Purpose</label><select name="purpose"><option>Sell</option><option>Rent</option></select><label>Property type</label><select name="type"><option>Apartment</option><option>House</option><option>Plot</option><option>Commercial</option></select><label>Expected price in rupees</label><input name="price" type="number" min="1" required><label>Property details</label><textarea name="details" required></textarea><p><small>Send property photos separately in WhatsApp. By submitting, you agree to share these details with the agency.</small></p><button>Continue to WhatsApp</button></form></section><section id="authSection" hidden>
+    <h2 id="authTitle">Login</h2>
+    <form id="authForm">
+        <label>Email address</label>
+        <input id="authEmail" type="email" required>
+
+        <label>Password</label>
+        <input id="authPassword" type="password" minlength="6" required>
+
+        <p id="authMessage" role="status"></p>
+
+        <button id="authSubmit" type="submit">Login</button>
+        <button type="button" onclick="closeAuth()">Cancel</button>
+    </form>
+</section></main><footer><b>Chennai Property Hub</b><p><a href="tel:+917603853199">Call us</a> · <a href="https://wa.me/917603853199">WhatsApp</a> · <a href="mailto:abishek.a2310@gmail.com">Email</a></p><small>Early version • Seller submissions via WhatsApp • No payment processing.</small></footer><script>let data=[];let saved=[];try{saved=JSON.parse(localStorage.getItem('cphLiveSaved')||'[]')}catch(e){};const $=id=>document.getElementById(id);function show(id){['browse','post','saved'].forEach(x=>$(x).hidden=x!==id);render();$(id).scrollIntoView({behavior:'smooth'})}function wa(msg){window.open('https://wa.me/917603853199?text='+encodeURIComponent(msg),'_blank','noopener')}function toggle(i){saved=saved.includes(i)?saved.filter(x=>x!==i):[...saved,i];try{localStorage.setItem('cphLiveSaved',JSON.stringify(saved))}catch(e){}render()}function card(d,i){const el=document.createElement('article');const visual=document.createElement('div');visual.className='visual';visual.textContent=d[1]==='Plot'?'▧':'⌂';el.append(visual);for(const [tag,value] of [['small',d[2]],['h3',d[4]],['strong','₹'+Number(d[3]).toLocaleString('en-IN')+(d[2]==='Rent'?'/month':'')],['p','Owner details private']]){const n=document.createElement(tag);n.textContent=value;el.append(n)}const ask=document.createElement('button');ask.textContent='Enquire';ask.onclick=()=>wa('Hello, I am interested in '+d[4]+' in '+d[0]+' (ID: '+i+')');const save=document.createElement('button');save.textContent=saved.includes(i)?'Unsave':'Save';save.onclick=()=>toggle(i);el.append(ask,save);return el}function render(){let matches=data.map(d=>[d,d[5]]).filter(([d])=>d[0].toLowerCase().includes($('q').value.toLowerCase())&&(!$('mode').value||d[2]===$('mode').value)&&(!$('type').value||d[1]===$('type').value)&&(!$('budget').value||d[3]<=Number($('budget').value)));$('results').replaceChildren(...matches.map(([d,i])=>card(d,i)));if(!matches.length)$('results').textContent='No matching approved listings.';const fav=data.filter(d=>saved.includes(d[5]));$('favorites').replaceChildren(...fav.map(d=>card(d,d[5])));if(!fav.length)$('favorites').textContent='No saved properties yet.' }['q','mode','type','budget'].forEach(id=>$(id).addEventListener('input',render));$('seller').onsubmit=e=>{e.preventDefault();wa('New property submission\n'+Array.from(new FormData(e.target)).map(([k,v])=>k+': '+v).join('\n'))};render();fetch('/api/properties').then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>{data=rows.map(d=>[d.location,d.property_type,d.listing_type,d.price,d.title,d.id]);$('status').textContent='Approved listings: '+data.length;render()}).catch(()=>{$('status').textContent='Could not connect to database. Please try again.'});if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script><script>
+let authClient;
+let authMode = 'login';
+
+async function initAuth() {
+    try {
+        const response = await fetch('/api/auth-config');
+        if (!response.ok) throw new Error('Configuration failed');
+        const config = await response.json();
+
+        authClient = supabase.createClient(config.url, config.key);
+
+        authClient.auth.onAuthStateChange((event, session) => {
+            updateAuthUI(session);
+        });
+    } catch (error) {
+        console.error(error);
+        document.getElementById('authMessage').textContent =
+            'Authentication connection failed.';
+    }
+}
+
+function updateAuthUI(session) {
+    document.getElementById('loginBtn').hidden = !!session;
+    document.getElementById('registerBtn').hidden = !!session;
+    document.getElementById('logoutBtn').hidden = !session;
+}
+
+function openAuth(mode) {
+    authMode = mode;
+    document.getElementById('authSection').hidden = false;
+    document.getElementById('authTitle').textContent =
+        mode === 'login' ? 'Login' : 'Create Account';
+    document.getElementById('authSubmit').textContent =
+        mode === 'login' ? 'Login' : 'Register';
+    document.getElementById('authMessage').textContent = '';
+    document.getElementById('authForm').reset();
+    document.getElementById('authSection').scrollIntoView({
+        behavior: 'smooth'
+    });
+}
+
+function closeAuth() {
+    document.getElementById('authSection').hidden = true;
+    document.getElementById('authForm').reset();
+}
+
+document.getElementById('authForm').onsubmit = async function(e) {
+    e.preventDefault();
+
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    const message = document.getElementById('authMessage');
+    const button = document.getElementById('authSubmit');
+
+    if (!authClient) {
+        message.textContent = 'Authentication is not connected.';
+        return;
+    }
+
+    button.disabled = true;
+    message.textContent = 'Please wait...';
+
+    try {
+        const result = authMode === 'register'
+            ? await authClient.auth.signUp({ email, password })
+            : await authClient.auth.signInWithPassword({ email, password });
+
+        if (result.error) throw result.error;
+
+        if (result.data.session) {
+            closeAuth();
+            alert('Successfully signed in!');
+        } else {
+            message.textContent = 'Check your email to verify your account.';
+        }
+    } catch (error) {
+        message.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+};
+
+async function logout() {
+    if (!authClient) return;
+    const { error } = await authClient.auth.signOut();
+    if (error) {
+        alert(error.message);
+    } else {
+        closeAuth();
+        alert('Successfully logged out!');
+    }
+}
+
+initAuth();
+</script></body></html>
